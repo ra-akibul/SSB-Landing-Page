@@ -1,0 +1,475 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSB - Supporting Small Business</title>
+    
+    <!-- Tailwind CSS (via CDN for standalone functionality) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter for a clean, corporate look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Custom Config for Brand Colors -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pp: {
+                            blue: '#003087',   // PayPal Deep Blue
+                            light: '#009CDE',  // PayPal Light Blue
+                            bg: '#F5F7FA',     // Light Grey Background
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Styles & Animations */
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Smooth transition for the Gate overlay */
+        #gate-overlay {
+            transition: opacity 0.6s ease-out, visibility 0.6s ease-out;
+        }
+
+        /* Hidden utility class for JS toggling */
+        .page-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Fade in for the main content */
+        #main-content {
+            animation: fadeIn 1s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Toast Notification Styling */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            background: white;
+            color: #333;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-left: 4px solid #003087;
+            transform: translateX(100%);
+            transition: transform 0.3s ease-out;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+        .toast.error {
+            border-left-color: #dc2626;
+        }
+    </style>
+</head>
+<body class="bg-pp-bg text-slate-800 relative overflow-x-hidden">
+
+    <!-- ==========================================
+         VIEW 1: EMAIL GATE (The Front Door)
+         ========================================== -->
+    <div id="gate-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900 bg-cover bg-center relative">
+        <!-- Background Image: Dusk City Skyline -->
+        <div class="absolute inset-0">
+            <img src="https://z-cdn-media.chatglm.cn/files/dc4eee39-0f68-4fba-b1f2-9e72649b2cdb.png?auth_key=1868458543-f489cded8a0f403bae89977d2421d844-0-b71ba708a67e9008e710648a7dab301b" 
+                 alt="City Network" 
+                 class="w-full h-full object-cover opacity-60">
+            <!-- Gradient Overlay for readability -->
+            <div class="absolute inset-0 bg-gradient-to-b from-slate-900/80 via-slate-900/90 to-pp-blue"></div>
+        </div>
+
+        <!-- Gate Content -->
+        <div class="relative z-10 w-full max-w-md px-6">
+            
+            <!-- Brand Logo (Simulated based on description + Image) -->
+            <div class="text-center mb-8">
+                <img src="https://z-cdn-media.chatglm.cn/files/c4b8451d-58a8-43e2-b77f-59c1b77bfe30.png?auth_key=1868458543-17cf288fc71b48b6b7ba9cd1d99b1433-0-966d2b4014077af8c4cef296f1bf907a" 
+                     alt="SSB Logo" 
+                     class="h-24 mx-auto mb-4 drop-shadow-lg">
+                <h2 class="text-white text-2xl font-bold tracking-tight">Supporting Small Business</h2>
+            </div>
+
+            <!-- Gate Card -->
+            <div class="bg-white rounded-xl shadow-2xl p-8 border border-gray-100">
+                <div class="text-center mb-6">
+                    <h1 class="text-2xl font-bold text-pp-blue mb-2">Welcome to SSB</h1>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        Enter your email to access the ecosystem and learn how to build your business inside a bigger business.
+                    </p>
+                </div>
+
+                <form id="gate-form" class="space-y-4">
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Work Email</label>
+                        <input type="email" id="email" required placeholder="you@company.com"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pp-light focus:border-pp-light outline-none transition-all text-gray-900 placeholder-gray-400">
+                    </div>
+                    <button type="submit" id="submit-btn"
+                        class="w-full bg-pp-blue hover:bg-blue-800 text-white font-bold py-3 px-4 rounded-lg transition-colors duration-200 flex justify-center items-center gap-2">
+                        <span>Get Started</span>
+                        <!-- Spinner (Hidden by default) -->
+                        <svg id="spinner" class="animate-spin h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                    <p class="text-xs text-gray-400 text-center mt-4">
+                        By continuing, you agree to our Terms of Service.
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         VIEW 2: MAIN LANDING PAGE (Informational)
+         ========================================== -->
+    <main id="main-content">
+        
+        <!-- Navigation -->
+        <nav class="fixed w-full z-40 top-0 bg-white/90 backdrop-blur-md border-b border-gray-200 transition-all duration-300">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-20">
+                    <!-- Logo -->
+                    <div class="flex items-center gap-2">
+                        <img src="https://z-cdn-media.chatglm.cn/files/c4b8451d-58a8-43e2-b77f-59c1b77bfe30.png?auth_key=1868458543-17cf288fc71b48b6b7ba9cd1d99b1433-0-966d2b4014077af8c4cef296f1bf907a" 
+                             alt="SSB Logo" 
+                             class="h-10">
+                    </div>
+                    
+                    <!-- Menu -->
+                    <div class="hidden md:flex space-x-8">
+                        <a href="#mission" class="text-gray-600 hover:text-pp-blue font-medium transition-colors">Mission</a>
+                        <a href="#ecosystem" class="text-gray-600 hover:text-pp-blue font-medium transition-colors">Ecosystem</a>
+                        <a href="#contact" class="text-gray-600 hover:text-pp-blue font-medium transition-colors">Contact</a>
+                    </div>
+
+                    <!-- CTA -->
+                    <div>
+                        <a href="#" class="bg-pp-blue text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-blue-800 transition-colors shadow-lg shadow-blue-900/20">
+                            Join Network
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <section class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+                <h1 class="text-4xl md:text-6xl font-extrabold text-pp-blue tracking-tight mb-6 leading-tight">
+                    Build Your Business Inside a <br class="hidden md:block" />
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">Bigger Business</span>
+                </h1>
+                <p class="mt-4 max-w-2xl mx-auto text-xl text-gray-500">
+                    SSB exists to help businesses grow faster by operating inside a connected ecosystem of tools, services, partners, and opportunities.
+                </p>
+                <div class="mt-10 flex justify-center gap-4">
+                    <button class="px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-pp-blue hover:bg-blue-800 md:text-lg shadow-xl transition-transform hover:scale-105">
+                        Start Growing
+                    </button>
+                    <button class="px-8 py-3 border border-gray-300 text-base font-medium rounded-md text-pp-blue bg-white hover:bg-gray-50 md:text-lg transition-transform hover:scale-105">
+                        Learn More
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Hero Visual -->
+            <div class="mt-16 relative max-w-5xl mx-auto px-4">
+                <div class="relative rounded-2xl shadow-2xl overflow-hidden border border-gray-200">
+                    <img src="https://z-cdn-media.chatglm.cn/files/dc4eee39-0f68-4fba-b1f2-9e72649b2cdb.png?auth_key=1868458543-f489cded8a0f403bae89977d2421d844-0-b71ba708a67e9008e710648a7dab301b" 
+                         alt="Connected City Ecosystem" 
+                         class="w-full h-auto object-cover">
+                    
+                    <!-- Overlay Text on Image -->
+                    <div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-slate-900 to-transparent p-8 text-white">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center font-bold text-xl">SSB</div>
+                            <div class="text-left">
+                                <p class="font-bold text-lg">Connected Ecosystem</p>
+                                <p class="text-sm text-gray-300">Real-time data integration across partners.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mission Section -->
+        <section id="mission" class="py-20 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="lg:grid lg:grid-cols-2 lg:gap-16 items-center">
+                    <div>
+                        <h2 class="text-base text-pp-light font-semibold tracking-wide uppercase">Our Mission</h2>
+                        <p class="mt-2 text-3xl leading-8 font-extrabold tracking-tight text-gray-900 sm:text-4xl">
+                            Accelerating growth through connection.
+                        </p>
+                        <p class="mt-4 text-lg text-gray-500">
+                            We believe that small businesses shouldn't have to struggle alone. By integrating into a larger infrastructure, you gain access to enterprise-grade tools without the enterprise overhead.
+                        </p>
+                        <dl class="mt-10 space-y-4">
+                            <div class="flex">
+                                <div class="flex-shrink-0">
+                                    <div class="flex items-center justify-center h-12 w-12 rounded-md bg-blue-100 text-pp-blue">
+                                        <!-- Icon: Chart -->
+                                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                                    </div>
+                                </div>
+                                <div class="ml-4">
+                                    <dt class="text-lg leading-6 font-medium text-gray-900">Faster Scaling</dt>
+                                    <dd class="mt-2 text-base text-gray-500">Leverage existing infrastructure to scale operations rapidly.</dd>
+                                </div>
+                            </div>
+                            <div class="flex">
+                                <div class="flex-shrink-0">
+                                    <div class="flex items-center justify-center h-12 w-12 rounded-md bg-blue-100 text-pp-blue">
+                                        <!-- Icon: Shield -->
+                                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                                    </div>
+                                </div>
+                                <div class="ml-4">
+                                    <dt class="text-lg leading-6 font-medium text-gray-900">Reduced Risk</dt>
+                                    <dd class="mt-2 text-base text-gray-500">Operate with the security net of a major corporate ecosystem.</dd>
+                                </div>
+                            </div>
+                        </dl>
+                    </div>
+                    <div class="mt-10 relative lg:mt-0">
+                        <!-- Abstract graphic -->
+                        <div class="relative mx-auto w-full rounded-lg shadow-lg lg:max-w-md">
+                            <div class="relative block w-full bg-pp-blue rounded-lg overflow-hidden focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pp-light h-80 flex items-center justify-center">
+                                <div class="text-center p-6">
+                                    <p class="text-blue-200 text-lg font-light mb-2">"The partnership transformed our logistics."</p>
+                                    <p class="text-white font-bold">- CEO, TechFlow Inc.</p>
+                                </div>
+                                <!-- Decorative Circles -->
+                                <div class="absolute top-0 left-0 -mt-10 -ml-10 w-40 h-40 bg-blue-400 rounded-full opacity-20 blur-xl"></div>
+                                <div class="absolute bottom-0 right-0 -mb-10 -mr-10 w-40 h-40 bg-cyan-400 rounded-full opacity-20 blur-xl"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ecosystem Grid -->
+        <section id="ecosystem" class="py-20 bg-gray-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-base text-pp-light font-semibold tracking-wide uppercase">The Ecosystem</h2>
+                    <p class="mt-2 text-3xl leading-8 font-extrabold tracking-tight text-gray-900 sm:text-4xl">
+                        Everything you need to succeed
+                    </p>
+                </div>
+
+                <div class="mt-16 grid grid-cols-1 gap-8 md:grid-cols-3">
+                    <!-- Card 1 -->
+                    <div class="bg-white rounded-xl shadow-md p-8 hover:shadow-lg transition-shadow border border-gray-100">
+                        <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center text-indigo-600 mb-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">Integrated Tools</h3>
+                        <p class="text-gray-500">Seamlessly connect your CRM, billing, and support systems with our pre-built integrations.</p>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="bg-white rounded-xl shadow-md p-8 hover:shadow-lg transition-shadow border border-gray-100">
+                        <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center text-indigo-600 mb-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">Partnerships</h3>
+                        <p class="text-gray-500">Access a curated network of vetted partners ready to help you scale operations.</p>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="bg-white rounded-xl shadow-md p-8 hover:shadow-lg transition-shadow border border-gray-100">
+                        <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center text-indigo-600 mb-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">Growth Opportunities</h3>
+                        <p class="text-gray-500">Unlock new revenue streams and market channels exclusive to SSB members.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="bg-slate-900 text-white py-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <img src="https://z-cdn-media.chatglm.cn/files/c4b8451d-58a8-43e2-b77f-59c1b77bfe30.png?auth_key=1868458543-17cf288fc71b48b6b7ba9cd1d99b1433-0-966d2b4014077af8c4cef296f1bf907a" 
+                         alt="SSB Logo White" 
+                         class="h-12 brightness-0 invert opacity-80">
+                    <p class="text-gray-400 text-sm mt-2">&copy; 2023 SSB. All rights reserved.</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-white">Privacy</a>
+                    <a href="#" class="text-gray-400 hover:text-white">Terms</a>
+                    <a href="#" class="text-gray-400 hover:text-white">Contact</a>
+                </div>
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const GATE_KEY = 'ssb_email';
+            const API_ENDPOINT = '/api/leads/ssb';
+            
+            // DOM Elements
+            const gateOverlay = document.getElementById('gate-overlay');
+            const gateForm = document.getElementById('gate-form');
+            const emailInput = document.getElementById('email');
+            const submitBtn = document.getElementById('submit-btn');
+            const spinner = document.getElementById('spinner');
+            const btnText = submitBtn.querySelector('span');
+
+            // 1. Check Local Storage on Load
+            const savedEmail = localStorage.getItem(GATE_KEY);
+            if (savedEmail) {
+                // Skip gate immediately
+                bypassGate();
+            }
+
+            // 2. Handle Form Submission
+            gateForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = emailInput.value.trim();
+
+                if (!email) return;
+
+                setLoading(true);
+
+                try {
+                    // ============================================
+                    // API LOGIC CONFIGURATION
+                    // ============================================
+                    // Set this to false when you deploy the real backend route.js
+                    const USE_MOCK_API = true; 
+
+                    if (USE_MOCK_API) {
+                        await mockApiCall(email);
+                    } else {
+                        // Real implementation matching your request: POST /api/leads/ssb
+                        const response = await fetch(API_ENDPOINT, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email })
+                        });
+
+                        if (!response.ok && response.status !== 409) {
+                            throw new Error('Network response was not ok');
+                        }
+                    }
+
+                    // Success: Store and Unlock
+                    localStorage.setItem(GATE_KEY, email);
+                    showToast('Welcome to the ecosystem!', 'success');
+                    
+                    // Delay slightly for effect
+                    setTimeout(() => {
+                        bypassGate();
+                    }, 500);
+
+                } catch (error) {
+                    console.error('Submission error:', error);
+                    showToast('Something went wrong. Please try again.', 'error');
+                    setLoading(false);
+                }
+            });
+
+            // Helper: Unlock Page 2
+            function bypassGate() {
+                gateOverlay.classList.add('page-hidden');
+                // Allow CSS transition to finish before setting display: none (optional cleanup)
+                setTimeout(() => {
+                    gateOverlay.style.display = 'none';
+                }, 600);
+            }
+
+            // Helper: UI Loading State
+            function setLoading(isLoading) {
+                if (isLoading) {
+                    spinner.classList.remove('hidden');
+                    btnText.textContent = 'Processing...';
+                    submitBtn.disabled = true;
+                    submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+                } else {
+                    spinner.classList.add('hidden');
+                    btnText.textContent = 'Get Started';
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                }
+            }
+
+            // Helper: Mock API (Simulates 200 OK)
+            function mockApiCall(email) {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        console.log(`[Mock API] Email ${email} stored successfully.`);
+                        resolve({ status: 200 });
+                    }, 1500); // 1.5s delay
+                });
+            }
+
+            // Helper: Toast Notifications
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.textContent = message;
+                
+                container.appendChild(toast);
+                
+                // Trigger animation
+                requestAnimationFrame(() => {
+                    toast.classList.add('show');
+                });
+
+                // Remove after 3 seconds
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                    setTimeout(() => {
+                        toast.remove();
+                    }, 300);
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
+```
